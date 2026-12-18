@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Leaderboard (vulnerable)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; }
+    .banner { background:#fdecea; border:1px solid #d33; padding:.5rem .75rem; border-radius:6px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+    code { background:#f4f4f4; padding:.1rem .3rem; border-radius:4px; }
+    .q { word-break: break-all; }
+  </style>
+</head>
+<body>
+  <p class="banner">⚠️ Intentionally vulnerable build — for local security practice only.</p>
+  <h1>🎮 High Scores</h1>
+  <form method="get">
+    <input name="q" value="{{ term }}" placeholder="Search players..." size="36" autofocus>
+    <button type="submit">Search</button>
+  </form>
+  {% if executed_query %}
+    <p>Query run: <code class="q">{{ executed_query }}</code></p>
+  {% endif %}
+  {% if results %}
+    <table>
+      <tr><th>Name</th><th>Score</th></tr>
+      {% for row in results %}
+        <tr><td>{{ row.name }}</td><td>{{ row.score }}</td></tr>
+      {% endfor %}
+    </table>
+  {% elif term %}
+    <p>No players found.</p>
+  {% endif %}
+</body>
+</html>
