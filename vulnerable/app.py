@@ -1,16 +1,19 @@
 """
 Game Leaderboard — VULNERABLE version (intentionally insecure).
 
-This app deliberately contains a SQL injection flaw (CWE-89) in its player
-search feature, for security education and portfolio demonstration ONLY.
-Run it locally. Do not deploy it or expose it to a network.
+This app deliberately contains TWO flaws, for security education and portfolio
+demonstration ONLY. Run it locally. Do not deploy it or expose it to a network.
 
-The companion app in ../hardened/ is the same application with the flaw fixed.
-See ../docs/sql-injection-writeup.md for the analysis.
+  1. SQL injection (CWE-89) in the player search feature.
+  2. Stored XSS (CWE-79) in score submission: a submitted player name is stored
+     and later rendered as raw HTML.
+
+The companion app in ../hardened/ is the same application with both flaws fixed.
+See ../docs/ for the analysis.
 """
 import sqlite3
 from pathlib import Path
-from flask import Flask, request, render_template
+from flask import Flask, request, redirect, render_template
 
 DB = Path(__file__).with_name("leaderboard.db")
 app = Flask(__name__)
@@ -57,6 +60,35 @@ def search_players(term):
     return query, [dict(r) for r in rows]
 
 
+def all_scores():
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    rows = con.execute(
+        "SELECT name, score FROM scores ORDER BY score DESC"
+    ).fetchall()
+    con.close()
+    return [dict(r) for r in rows]
+
+
+@app.route("/submit", methods=["POST"])
+def submit():
+    """Add a new score. VULNERABLE: the name is stored and later rendered as raw
+    HTML (see index.html), so a name containing markup becomes stored XSS.
+    (This insert *is* parameterized — the submit path is not where the SQLi is.)
+    """
+    name = request.form.get("name", "").strip()
+    score = request.form.get("score", "0").strip()
+    if name:
+        con = sqlite3.connect(DB)
+        con.execute(
+            "INSERT INTO scores (name, score) VALUES (?, ?)",
+            (name, int(score) if score.isdigit() else 0),
+        )
+        con.commit()
+        con.close()
+    return redirect("/")
+
+
 @app.route("/")
 def index():
     term = request.args.get("q", "")
@@ -67,7 +99,11 @@ def index():
         except sqlite3.Error as e:
             executed_query, results = f"SQL error: {e}", []
     return render_template(
-        "index.html", term=term, results=results, executed_query=executed_query
+        "index.html",
+        term=term,
+        results=results,
+        executed_query=executed_query,
+        board=all_scores(),
     )
 
 

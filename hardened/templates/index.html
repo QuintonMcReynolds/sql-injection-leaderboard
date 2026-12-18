@@ -10,13 +10,30 @@
     th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
     code { background:#f4f4f4; padding:.1rem .3rem; border-radius:4px; }
     .q { word-break: break-all; }
+    form { margin:.5rem 0; }
   </style>
 </head>
 <body>
-  <p class="banner">✅ Hardened build — input is bound as a query parameter.</p>
+  <p class="banner">✅ Hardened build — names are HTML-escaped and search is parameterized.</p>
   <h1>🎮 High Scores</h1>
+
+  <form method="post" action="/submit">
+    <input name="name" placeholder="Player name" required>
+    <input name="score" placeholder="Score" size="6">
+    <button type="submit">Submit score</button>
+  </form>
+
+  <table>
+    <tr><th>Player</th><th>Score</th></tr>
+    {% for row in board %}
+      <tr><td>{{ row.name }}</td><td>{{ row.score }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <hr>
+  <h2>Search players</h2>
   <form method="get">
-    <input name="q" value="{{ term }}" placeholder="Search players..." size="36" autofocus>
+    <input name="q" value="{{ term }}" placeholder="Search players..." size="36">
     <button type="submit">Search</button>
   </form>
   {% if executed_query %}
